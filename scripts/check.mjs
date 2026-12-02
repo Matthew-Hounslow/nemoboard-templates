@@ -5,13 +5,13 @@ import { dirname, join, normalize, relative } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const TEMPLATES = join(ROOT, 'templates');
-const SHAPES = ['process', 'decision', 'terminator', 'data', 'document', 'database', 'burst', 'note', 'frame', 'text', 'port', 'image'];
+const SHAPES = ['process', 'decision', 'terminator', 'data', 'document', 'database', 'burst', 'inventory', 'factory', 'push', 'timeline', 'note', 'frame', 'text', 'port', 'image'];
 const COLORS = ['slate', 'blue', 'teal', 'green', 'amber', 'red', 'violet', 'pink'];
 const ARROWS = ['<-->', '<->', '-->', '-.-', '---', '->'];
 const ROUTES = ['orthogonal', 'curved', 'straight'];
 /** The side of its card each end meets, for `{start=… end=…}` (left out, nemoboard picks the side facing the other card). */
 const SIDES = ['top', 'right', 'bottom', 'left'];
-const SIZES = { process: [200, 84], decision: [150, 150], terminator: [180, 64], data: [200, 84], document: [200, 96], database: [160, 110], burst: [170, 110], note: [260, 200], frame: [480, 320], text: [220, 40], port: [140, 40], image: [240, 180] };
+const SIZES = { process: [200, 84], decision: [150, 150], terminator: [180, 64], data: [200, 84], document: [200, 96], database: [160, 110], burst: [170, 110], inventory: [110, 100], factory: [180, 120], push: [150, 56], timeline: [1100, 120], note: [260, 200], frame: [480, 320], text: [220, 40], port: [140, 40], image: [240, 180] };
 
 const problems = [];
 const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
@@ -44,12 +44,14 @@ function checkBoard(file, template) {
     if (fence) continue;
     if (/^##? /.test(l)) say('a line in a card’s text can’t start with `#` or `##` (write headings in card text as `####` or deeper)', i + 1);
     if (!l.startsWith('### ')) continue;
-    const head = l.match(/^### (.+?) \{#([A-Za-z0-9_.-]+)\}$/);
+    // An untitled card (a push arrow, say) is written `### {#id}`, as nemoboard writes it.
+    const head = l.match(/^### (?:(.+?) )?\{#([A-Za-z0-9_.-]+)\}$/);
     if (!head) {
-      say('a card heading should be `### Title {#id}`, with an id of letters, digits, `-`, `_` or `.`', i + 1);
+      say('a card heading should be `### Title {#id}` (or `### {#id}` for one with no title), with an id of letters, digits, `-`, `_` or `.`', i + 1);
       continue;
     }
-    const [, name, id] = head;
+    const [, title, id] = head;
+    const name = title ?? id;
     if (cards.has(id)) say(`the id \`${id}\` is used twice on this board`, i + 1);
     const line = lines[i + 1] ?? '';
     if (!line.startsWith('@ ')) {
